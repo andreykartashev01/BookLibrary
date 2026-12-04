@@ -44,14 +44,38 @@ BookLibrary/
 
 Порт берётся из `Properties/launchSettings.json` и применяется только при запуске через `dotnet run` / Visual Studio.
 
+## API
+
+| Метод | Маршрут | Описание |
+|-------|---------|----------|
+| GET | `/api/books` | Список всех книг |
+| POST | `/api/books` | Добавить книгу |
+| PUT | `/api/books/{id}` | Обновить книгу |
+| DELETE | `/api/books/{id}` | Удалить книгу |
+| GET | `/api/readers` | Список читателей |
+| GET | `/api/loans` | Список выдач книг |
+| POST | `/api/loans` | Выдать книгу читателю |
+| GET | `/api/loans/active` | Текущие (невозвращённые) выдачи |
+| POST | `/api/loans/{loanId:int}/return` | Вернуть книгу (закрыть выдачу) |
+| GET | `/api/history` | История выдач |
+
+> Методы сверены по Swagger UI (`http://localhost:5255/swagger`).
+
 ## База данных (library2)
 
 SQL Server, доступ через EF Core. Схема — три основные таблицы:
 
+```
+books                readers               loans
+├─ Id (PK)           ├─ Id (PK)            ├─ Id (PK)
+├─ Title             ├─ FullName           ├─ BookId (FK → books)
+├─ Author            └─ ...                ├─ ReaderId (FK → readers)
+└─ ...                                     ├─ LoanDate
+                                           ├─ ReturnDate (NULL — книга на руках)
+                                           └─ ...
+```
+
 ### Создание схемы
-Через SSMS 2026:
-
-
 
 ```sql
 CREATE TABLE Books (
@@ -72,9 +96,11 @@ CREATE TABLE Loans (
     LoanDate   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     ReturnDate DATETIME2 NULL
 );
+```
 
 ### Примеры запросов
 
+```sql
 -- Все книги
 SELECT Id, Title, Author FROM Books;
 
@@ -91,23 +117,7 @@ FROM Loans l
 JOIN Readers r ON r.Id = l.ReaderId
 WHERE l.BookId = @bookId
 ORDER BY l.LoanDate DESC;
-
-
-## API
-
-| Метод | Маршрут | Описание |
-|-------|---------|----------|
-| GET | `/api/books` | Список всех книг |
-| POST | `/api/books` | Добавить книгу |
-| PUT | `/api/books/{id}` | Обновить книгу |
-| DELETE | `/api/books/{id}` | Удалить книгу |
-| GET | `/api/readers` | Список читателей |
-| GET | `/api/loans` | Список выдач книг |
-| POST | `/api/loans` | Выдать книгу читателю |
-| GET | `/api/loans/active` | Текущие (невозвращённые) выдачи |
-| POST | `/api/loans/{loanId:int}/return` | Вернуть книгу (закрыть выдачу) |
-| GET | `/api/history` | История выдач |
-
+```
 
 ## Публикация и запуск без Visual Studio
 
@@ -133,17 +143,9 @@ dotnet test
 
 ## Скриншоты
 
-<БД library2>
-![Таблица базы](screenshots/book.png)
-
-![Схема базы, конечно возможно масштабирование](screenshots/base.png)
-
 ![Swagger UI](screenshots/swagger.png)
 
 ![Веб-клиент](screenshots/web-client.png)
-
-![Консольное приложение](screenshots/console.png)
-
 
 ## Решение проблем (из реальной практики)
 
